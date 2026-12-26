@@ -34,7 +34,7 @@ trait MetalCanvasProvider extends CanvasProvider {
         released = true
         // It may have been drawn in this frame already.
         if(active) flush()
-        MetalBridge.sgl_metal_delete_texture(texture)
+        MetalBridge.sgl_metal_delete(texture)
       }
     }
     override type Bitmap = MetalBitmap
@@ -331,7 +331,7 @@ trait MetalCanvasProvider extends CanvasProvider {
         page
       },
       (page, x, y, width, height, rgba) => MetalBridge.sgl_metal_update_texture(page, x, y, width, height, rgba.at(0)),
-      page => MetalBridge.sgl_metal_delete_texture(page),
+      page => MetalBridge.sgl_metal_delete(page),
       MetalBridge.sgl_metal_max_texture_size()
     )
   }
@@ -344,6 +344,7 @@ trait MetalCanvasProvider extends CanvasProvider {
     batch.clear()
     if(glyphPages) glyphCache.releaseClosed()
     Graphics.canvas.reset()
+    MetalBridge.sgl_metal_canvas_begin()
 
     try f(Graphics.canvas)
     finally {
@@ -358,16 +359,16 @@ trait MetalCanvasProvider extends CanvasProvider {
   private[metal] def disposeCanvas(): Unit = if(glyphPages) glyphCache.dispose()
 
   private def flush(): Unit = if(!batch.isEmpty) {
-    MetalBridge.sgl_metal_canvas_vertices(batch.values.at(0), batch.length)
-    val _ = batch.foreachRun((unit, texture) => MetalBridge.sgl_metal_canvas_texture(unit + 1, texture))(
-      (first, count) => MetalBridge.sgl_metal_canvas_draw(first, count)
+    MetalBridge.sgl_metal_vertices(batch.values.at(0), batch.length)
+    val _ = batch.foreachRun((unit, texture) => MetalBridge.sgl_metal_texture(unit + 1, texture))(
+      (first, count) => MetalBridge.sgl_metal_draw(first, count)
     )
     batch.clear()
   }
 
   private def applyClip(clip: Option[ClipRect]): Unit = {
     val area = clip.getOrElse(ClipRect(0f, 0f, frameWidth, frameHeight))
-    MetalBridge.sgl_metal_canvas_clip(
+    MetalBridge.sgl_metal_clip(
       scala.math.floor(area.left).toInt,
       scala.math.floor(area.top).toInt,
       scala.math.ceil(area.right).toInt,
